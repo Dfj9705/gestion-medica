@@ -1,12 +1,12 @@
 # Gestión Médica
 
-Base de desarrollo en español. La Fase 0 incluye el panel de demostración, autenticación local y pruebas. El plan completo se conserva fuera del repositorio público.
+Base de desarrollo en español. La [Fase 1](docs/FASE_01.md) incluye administración multisucursal, control de acceso, documentos privados y auditoría. El plan completo se conserva fuera del repositorio público.
 
 ## Instalación en Laragon
 
 1. Usar PHP 8.4 con intl, mbstring, XML, DOM, fileinfo, OpenSSL, PDO MySQL y zip. Comprobar con `php -v` y `php -m`. Se probaron PHP 8.4.14, MySQL 8.4.3, Composer 2.8.4 y Node 22.23.2.
 2. Crear las bases vacías `gestion_medica` y `gestion_medica_test`. Dar a cada usuario permisos solo en su base. Copiar .env.example a .env y .env.testing y completar las conexiones. Ajustar el puerto local (13306 en la plantilla). En .env.testing configurar APP_ENV=testing y DB_DATABASE=gestion_medica_test.
-3. Para una instalación nueva, ejecutar desde la raíz los comandos siguientes. Conservar las claves en instalaciones existentes. Verificar cada nombre de base antes de migrar.
+3. En el asistente de creación de usuario usar demo@example.test con una contraseña aleatoria. Para una instalación nueva, ejecutar desde la raíz los comandos siguientes. Conservar las claves en instalaciones existentes. Verificar cada nombre de base antes de migrar.
 
 ```powershell
 composer install
@@ -19,9 +19,10 @@ php artisan migrate --env=testing
 npm ci
 npm run build
 php artisan make:filament-user
+php artisan db:seed --class=DemoSeeder
 ```
 
-4. Crear únicamente la cuenta ficticia demo@example.test con contraseña aleatoria. Configurar el virtual host gestion-medica.test en loopback, con raíz public y PHP 8.4. Abrir http://gestion-medica.test/admin y comprobar inicio y cierre de sesión. El usuario solo tiene acceso en local y testing.
+4. En instalaciones existentes con esa cuenta, omitir su creación. Configurar el virtual host gestion-medica.test en loopback, con raíz public y PHP 8.4. Abrir http://gestion-medica.test/admin y comprobar inicio y cierre de sesión. El usuario solo tiene acceso en local y testing.
 5. Ejecutar `php artisan test` y `php vendor/bin/pint --test`. La suite usa transacciones en MySQL. No requiere borrar tablas.
 
 ## Codex y Boost
