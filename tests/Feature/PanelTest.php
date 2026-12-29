@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Login;
 use App\Models\User;
-use Filament\Auth\Pages\Login;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -26,7 +26,7 @@ class PanelTest extends TestCase
 
     public function test_local_account_can_sign_in(): void
     {
-        $user = User::factory()->create(['email' => 'demo@example.test']);
+        $user = User::factory()->create(['email' => 'demo@example.test', 'access' => 'technical']);
         Livewire::test(Login::class)->set('data.email', $user->email)
             ->set('data.password', 'password')->call('authenticate')->assertHasNoErrors();
         $this->assertAuthenticatedAs($user);
@@ -40,7 +40,7 @@ class PanelTest extends TestCase
 
     public function test_demo_is_denied_outside_development(): void
     {
-        $user = User::factory()->create(['email' => 'demo@example.test']);
+        $user = User::factory()->create(['email' => 'demo@example.test', 'access' => 'technical']);
         $this->app->detectEnvironment(fn () => 'production');
         $this->actingAs($user)->get('/admin')->assertForbidden();
     }
