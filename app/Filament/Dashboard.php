@@ -2,6 +2,10 @@
 
 namespace App\Filament;
 
+use App\Models\Branch;
+use App\Models\Brand;
+use App\Models\Organization;
+use App\Models\User;
 use App\Services\BranchAccess;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +33,20 @@ class Dashboard extends \Filament\Pages\Dashboard
         $grants = $site ? $access->grants($user, $site) : [];
         $entries = $technical && ($site || $sites->isEmpty()) ? DB::table('audit_entries')->latest('id')->paginate(25) : null;
 
-        return compact('sites', 'site', 'user', 'central', 'technical', 'grants', 'entries');
+        $structure = [];
+        if ($central && ($site || $sites->isEmpty())) {
+            $organizations = Organization::when(! $technical, fn ($q) => $q->whereKey($user->organization_id))->get();
+            $brands = Brand::with('organization')->whereIn('organization_id', $organizations->modelKeys())->get();
+            $structure = ['organization' => $organizations, 'brand' => $brands, 'branch' => Branch::with('brand')->whereIn('brand_id', $brands->modelKeys())->get()];
+        }
+        $employees = null;
+        $assignments = collect();
+        if ($site && ($central || ($site->enabled('administration') && in_array('staff.manage', $grants, true)))) {
+            $assignments = $site->memberships()->with(['roles', 'permissions'])->get()->keyBy('user_id');
+            $employees = User::where('organization_id', $site->brand->organization_id)->where('id', '!=', $user->id)
+                ->when(! $technical, fn ($q) => $q->where('access', 'staff'))->when(! $central, fn ($q) => $q->whereIn('id', $assignments->keys()))->orderBy('name')->get();
+        }
+
+        return compact('structure', 'employees', 'assignments', 'sites', 'site', 'user', 'central', 'technical', 'grants', 'entries');
     }
 }

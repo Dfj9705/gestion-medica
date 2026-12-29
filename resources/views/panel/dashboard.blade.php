@@ -27,6 +27,7 @@
 @if(session('status'))<section role="status">{{session('status')}}</section>@endif
 @if($errors->any())<section class="warn" role="alert">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</section>@endif
 <section class="hero">
+@if($site?->logo)<img src="{{route('site.logo',$site)}}" alt="Logotipo de la sucursal" style="max-height:56px;max-width:160px">@endif
 <p>{{ $site ? 'Sucursal activa' : 'Acceso a sucursales' }}</p>
 <h2>{{ $site?->name ?? ($sites->isEmpty() ? 'Sin sedes activas' : 'Selecciona una sucursal') }}</h2>
 @if($site)<p>{{ $site->brand->name }} · {{ $user->name }}</p>@endif
@@ -43,6 +44,14 @@
 @forelse($site->modules as $module)<span class="tag">{{config('access.modules.'.$module)}}</span>@empty<p>Sin módulos habilitados.</p>@endforelse
 </div></section>
 @endif
+@if($structure) @include('panel.structure') @endif
+@if(!$central && $site?->enabled('administration') && in_array('branch.edit',$grants,true))
+<details><summary>Datos de la sucursal</summary>
+<form method="post" enctype="multipart/form-data" action="{{route('site.settings',$site)}}">@csrf
+@include('panel.settings',['record'=>$site])<button>Guardar datos</button></form>
+</details>
+@endif
+@if($employees!==null) @include('panel.staff') @endif
 @if($entries)
 <details><summary>Bitácora de auditoría</summary>
 <div class="scroll"><table><thead><tr><th>Fecha · Guatemala</th><th>Usuario</th><th>Sede</th><th>Acción</th><th>Registro</th></tr></thead><tbody>
