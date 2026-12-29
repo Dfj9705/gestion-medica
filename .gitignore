@@ -37,3 +37,6 @@ Thumbs.db
 /.ssh/
 **/sftp.json
 /docs/PLAN_IMPLEMENTACION_LABORATORIOS.md
+/.agents/
+/.claude/
+/.mcp.json
