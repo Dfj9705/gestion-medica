@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\BranchAccess;
@@ -9,10 +10,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Spatie\Permission\Models\Role;
 
 class StaffController extends Controller
 {
+    public function roles(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(in_array($user->access, ['technical', 'owner'], true), 403);
+        $data = $request->validate(['role' => ['required', 'string', Rule::in(array_keys(config('access.roles')))], 'permissions' => 'sometimes|array', 'permissions.*' => ['string', 'distinct', Rule::in(array_keys(config('access.permissions')))]]);
+        DB::transaction(function () use ($request, $data, $user) {
+            $branch = Branch::lockForUpdate()->findOrFail($request->attributes->get('activeBranch')->id);
+            abort_if($branch->memberships()->where('user_id', $user->id)->first()?->hasRole($data['role']), 403);
+            $map = $branch->role_grants ?? [];
+            $map[$data['role']] = $data['permissions'] ?? [];
+            $branch->role_grants = $map;
+            $branch->save();
+        });
+
+        return to_route('filament.admin.pages.dashboard')->with('status', 'Permisos del rol actualizados.');
+    }
+
     public function save(Request $request, BranchAccess $access): RedirectResponse
     {
         $branch = $request->attributes->get('activeBranch');
@@ -41,8 +58,8 @@ class StaffController extends Controller
             if (! $central) {
                 abort_if(isset($input['user_id']) && ! $membership, 403);
                 $allowed = $access->grants($actor, $branch);
-                $implied = Role::whereIn('name', $roles)->with('permissions')->get()->flatMap->permissions->pluck('name')->all();
-                $existing = $membership?->getAllPermissions()->pluck('name')->all() ?? [];
+                $implied = $access->implied($branch, $roles);
+                $existing = $membership ? $access->assigned($branch, $membership) : [];
                 abort_if(in_array('branch-admin', $roles, true) || $membership?->hasRole('branch-admin') || array_diff([...$permissions, ...$implied, ...$existing], $allowed), 403);
             }
             if ($request->isMethod('delete')) {

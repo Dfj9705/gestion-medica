@@ -52,6 +52,8 @@ class Dashboard extends \Filament\Pages\Dashboard
             $documents = $site->documents()->whereIn('module', $site->modules)->latest('id')->get(['id', 'name', 'module', 'created_at'])->groupBy('module');
         }
 
-        return compact('documents', 'structure', 'employees', 'assignments', 'sites', 'site', 'user', 'central', 'technical', 'grants', 'entries');
+        $roleGrants = $central && $site ? $access->roleGrants($site) : [];
+
+        return compact('roleGrants', 'documents', 'structure', 'employees', 'assignments', 'sites', 'site', 'user', 'central', 'technical', 'grants', 'entries');
     }
 }

@@ -1,5 +1,5 @@
 <details><summary>Personal y permisos · {{$site->name}}</summary>
-<p>Las asignaciones se aplican a la sede activa. Los permisos directos se suman a los del rol. Administrador de sucursal incluye gestión de personal y edición de sede.</p>
+<p>Las asignaciones se aplican a la sede activa. Los permisos directos se suman a los del rol. </p>
 @foreach($employees->concat([null]) as $employee)
 @php($assignment=$employee?$assignments->get($employee->id):null)
 <details><summary>{{$employee?->name??'Crear cuenta'}} {{$employee?($assignment?'· Asignado':'· Sin asignar'):''}}</summary>

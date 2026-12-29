@@ -51,6 +51,7 @@
 @include('panel.settings',['record'=>$site])<button>Guardar datos</button></form>
 </details>
 @endif
+@if($central && $site) @include('panel.roles') @endif
 @if($employees!==null) @include('panel.staff') @endif
 @include('panel.documents')
 @if($entries)

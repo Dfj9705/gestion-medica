@@ -16,7 +16,7 @@ class Branch extends Model
 
     protected function casts(): array
     {
-        return ['modules' => 'array'];
+        return ['modules' => 'array', 'role_grants' => 'array'];
     }
 
     public function brand(): BelongsTo
