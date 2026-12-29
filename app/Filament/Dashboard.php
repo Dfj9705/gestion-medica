@@ -47,6 +47,11 @@ class Dashboard extends \Filament\Pages\Dashboard
                 ->when(! $technical, fn ($q) => $q->where('access', 'staff'))->when(! $central, fn ($q) => $q->whereIn('id', $assignments->keys()))->orderBy('name')->get();
         }
 
-        return compact('structure', 'employees', 'assignments', 'sites', 'site', 'user', 'central', 'technical', 'grants', 'entries');
+        $documents = collect();
+        if ($site && in_array('documents.read', $grants, true)) {
+            $documents = $site->documents()->whereIn('module', $site->modules)->latest('id')->get(['id', 'name', 'module', 'created_at'])->groupBy('module');
+        }
+
+        return compact('documents', 'structure', 'employees', 'assignments', 'sites', 'site', 'user', 'central', 'technical', 'grants', 'entries');
     }
 }

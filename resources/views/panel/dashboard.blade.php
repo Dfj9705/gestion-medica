@@ -52,6 +52,7 @@
 </details>
 @endif
 @if($employees!==null) @include('panel.staff') @endif
+@include('panel.documents')
 @if($entries)
 <details><summary>Bitácora de auditoría</summary>
 <div class="scroll"><table><thead><tr><th>Fecha · Guatemala</th><th>Usuario</th><th>Sede</th><th>Acción</th><th>Registro</th></tr></thead><tbody>
