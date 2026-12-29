@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\PrivateDocument;
+use App\Services\DocumentStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -14,17 +14,7 @@ class DocumentController extends Controller
 {
     public function store(Request $request, int $site, string $module): RedirectResponse
     {
-        $branch = $request->attributes->get('activeBranch');
-        Gate::authorize('create', [PrivateDocument::class, $branch, $module]);
-        $data = $request->validate(['name' => 'required|string|max:120', 'file' => 'required|file|mimes:pdf,png,jpg,jpeg|max:5120']);
-        $path = $request->file('file')->store("documents/{$branch->id}", 'local');
-        abort_unless($path, 500);
-        try {
-            DB::transaction(fn () => $branch->documents()->create(['module' => $module, 'name' => $data['name'], 'user_id' => $request->user()->id, 'path' => $path]));
-        } catch (\Throwable $error) {
-            Storage::disk('local')->delete($path);
-            throw $error;
-        }
+        app(DocumentStore::class)->store($request->attributes->get('activeBranch'), $module, $request->all());
 
         return to_route('filament.admin.pages.dashboard')->with('status', 'Documento guardado en la sede activa.');
     }
