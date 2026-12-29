@@ -114,7 +114,7 @@ class UserResource extends PanelResource
                 ->schema([TextInput::make('name')->label('Nombre')->required()->maxLength(120), Toggle::make('active')->label('Cuenta activa en todas las sedes'), TextInput::make('password')->label('Nueva contraseña opcional')->password()->minLength(12)->maxLength(72)->autocomplete('new-password')])
                 ->action(fn (User $record, array $data) => static::applyChange(fn () => app(StaffManager::class)->account($c->user, $c->site, $record->id, $data))),
             Action::make('detachSite')->label('Quitar asignación')->requiresConfirmation()->visible(fn (User $record) => $members->has($record->id))
-                ->action(fn (User $record) => static::assign([],$record,true)),
+                ->action(fn (User $record) => static::assign([], $record, true)),
         ]);
     }
 }
