@@ -28,6 +28,6 @@ class PrivateDocumentPolicy
 
     public function export(User $user, Branch $branch, string $module): bool
     {
-        return $this->viewAny($user, $branch, $module) && $this->access->allows($user,$branch,'documents.export',$module);
+        return $this->viewAny($user, $branch, $module) && $this->access->allows($user, $branch, 'documents.export', $module);
     }
 }

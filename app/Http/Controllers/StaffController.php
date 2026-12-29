@@ -84,6 +84,6 @@ class StaffController extends Controller
             }
         });
 
-        return to_route('filament.admin.pages.dashboard')->with('status','Cuenta actualizada.');
+        return to_route('filament.admin.pages.dashboard')->with('status', 'Cuenta actualizada.');
     }
 }

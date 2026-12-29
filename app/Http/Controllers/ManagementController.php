@@ -110,6 +110,6 @@ class ManagementController extends Controller
         $site = $request->attributes->get('activeBranch');
         abort_unless($site->logo, 404);
 
-        return Storage::disk('local')->response($site->logo,null,['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk('local')->response($site->logo, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 }
