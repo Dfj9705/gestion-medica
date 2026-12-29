@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\BranchContext;
 use App\Filament\Dashboard;
 use App\Filament\Login;
 use Filament\Http\Middleware\Authenticate;
@@ -10,9 +11,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -28,20 +27,24 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login(Login::class)->darkMode(false)->sidebarCollapsibleOnDesktop()
-            ->colors([
-                'primary' => Color::Teal,
-            ])
+            ->login(Login::class)
+            ->brandLogo(function (): ?string {
+                if (! auth()->check()) {
+                    return null;
+                }
+                $branch = BranchContext::current()->site;
+
+                return $branch?->logo ? route('site.logo', $branch) : null;
+            })
+
+            ->renderHook(PanelsRenderHook::TOPBAR_START, fn () => view('panel.active-branch'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
+
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,

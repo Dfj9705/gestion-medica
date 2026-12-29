@@ -40,9 +40,9 @@ class DocumentTest extends TestCase
         Storage::disk('local')->assertExists($file->path);
         $download = route('site.download', [$a, $file]);
         $this->get($download)->assertForbidden();
-        $this->get('/admin')->assertDontSee('Prueba de archivo');
+        $this->get('/admin/documentos')->assertDontSee('Prueba de archivo');
         $m->givePermissionTo('documents.read');
-        $this->get('/admin')->assertSee('Prueba de archivo')->assertDontSee($file->path);
+        $this->get('/admin/documentos')->assertOk()->assertSee('Prueba de archivo')->assertDontSee($file->path);
         $this->get($download)->assertDownload();
         $this->get(route('site.download', [$a, $other]))->assertNotFound();
         $this->get(route('site.download', [$b, $other]))->assertForbidden();
@@ -55,6 +55,6 @@ class DocumentTest extends TestCase
         $this->get($download)->assertForbidden();
         $this->get($export)->assertForbidden();
         $this->post($upload)->assertForbidden();
-        $this->get('/admin')->assertDontSee('Prueba de archivo');
+        $this->get('/admin/documentos')->assertDontSee('Prueba de archivo');
     }
 }

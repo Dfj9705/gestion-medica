@@ -19,7 +19,7 @@ class ManagementTest extends TestCase
         $a = Branch::factory()->create();
         $other = Branch::factory()->create();
         $owner = User::factory()->create(['organization_id' => $a->brand->organization_id, 'access' => 'owner']);
-        $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('Organizaciones, marcas')->assertDontSee($other->name);
+        $this->actingAs($owner)->get('/admin/sucursales')->assertOk()->assertSee($a->name)->assertDontSee($other->name);
         $this->post('/admin/estructura/branch/'.$other->id, ['name' => 'No', 'active' => 1])->assertNotFound();
         $this->post('/admin/estructura/branch', ['parent' => $a->brand_id, 'name' => 'Nueva', 'active' => 1, 'modules' => ['laboratory']])->assertSessionHasNoErrors();
         $b = Branch::whereName('Nueva')->firstOrFail();
@@ -39,7 +39,7 @@ class ManagementTest extends TestCase
         Membership::factory()->create(['branch_id' => $a->id, 'user_id' => $actor->id])->assignRole('branch-admin');
         $m = Membership::factory()->create(['branch_id' => $a->id, 'user_id' => $employee->id]);
         Membership::factory()->create(['branch_id' => $b->id, 'user_id' => $outside->id]);
-        $this->actingAs($actor)->get('/admin')->assertSee($employee->email)->assertDontSee($outside->email);
+        $this->actingAs($actor)->get('/admin/usuarios')->assertOk()->assertSee($employee->email)->assertDontSee($outside->email);
         $url = route('site.staff', $a);
         $this->post($url, ['user_id' => $actor->id])->assertForbidden();
         $this->post($url, ['user_id' => $outside->id])->assertForbidden();
@@ -67,6 +67,6 @@ class ManagementTest extends TestCase
         $this->get('/admin')->assertOk();
         $this->post(route('site.staff', $site), ['name' => 'Prueba', 'email' => 'staff@example.test', 'username' => 'staff', 'password' => fake()->password(16, 20), 'roles' => ['doctor'], 'permissions' => ['clinical.history']])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('users', ['username' => 'staff', 'organization_id' => $org->id]);
-        $this->get('/admin')->assertOk()->assertSee('staff@example.test');
+        $this->get('/admin/usuarios')->assertOk()->assertSee('staff@example.test');
     }
 }

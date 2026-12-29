@@ -40,7 +40,7 @@ class BranchPanelTest extends TestCase
         $a = Branch::factory()->create();
         $owner = User::factory()->create(['access' => 'owner', 'organization_id' => $a->brand->organization_id]);
         $this->actingAs($owner)->get('/admin')->assertOk()->assertSessionHas('branch', $a->id)->assertDontSee('Bitácora de auditoría');
-        $this->actingAs(User::factory()->create(['access' => 'technical']))->get('/admin')->assertSee('Bitácora de auditoría');
+        $this->actingAs(User::factory()->create(['access' => 'technical']))->get('/admin/auditoria')->assertOk()->assertSee('ID usuario');
         $owner->forceFill(['active' => false])->save();
         $this->actingAs($owner)->get('/admin')->assertForbidden();
     }
