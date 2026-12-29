@@ -15,8 +15,11 @@
 /auth.json
 /node_modules
 /public/build
+/public/css/filament
 /public/fonts-manifest.dev.json
+/public/fonts/filament
 /public/hot
+/public/js/filament
 /public/storage
 /storage/*.key
 /storage/pail
@@ -37,3 +40,6 @@ Thumbs.db
 /.ssh/
 **/sftp.json
 /docs/PLAN_IMPLEMENTACION_LABORATORIOS.md
+/.agents/
+/.claude/
+/.mcp.json

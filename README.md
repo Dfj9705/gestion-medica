@@ -1,58 +1,33 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Gestión Médica
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Base de desarrollo en español. La Fase 0 incluye el panel de demostración, autenticación local y pruebas. El plan completo se conserva fuera del repositorio público.
 
-## About Laravel
+## Instalación en Laragon
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+1. Usar PHP 8.4 con intl, mbstring, XML, DOM, fileinfo, OpenSSL, PDO MySQL y zip. Comprobar con `php -v` y `php -m`. Se probaron PHP 8.4.14, MySQL 8.4.3, Composer 2.8.4 y Node 22.23.2.
+2. Crear las bases vacías `gestion_medica` y `gestion_medica_test`. Dar a cada usuario permisos solo en su base. Copiar .env.example a .env y .env.testing y completar las conexiones. Ajustar el puerto local (13306 en la plantilla). En .env.testing configurar APP_ENV=testing y DB_DATABASE=gestion_medica_test.
+3. Para una instalación nueva, ejecutar desde la raíz los comandos siguientes. Conservar las claves en instalaciones existentes. Verificar cada nombre de base antes de migrar.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer install
+php artisan key:generate
+php artisan key:generate --env=testing
+php artisan db:show
+php artisan db:show --env=testing
+php artisan migrate
+php artisan migrate --env=testing
+npm ci
+npm run build
+php artisan make:filament-user
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+4. Crear únicamente la cuenta ficticia demo@example.test con contraseña aleatoria. Configurar el virtual host gestion-medica.test en loopback, con raíz public y PHP 8.4. Abrir http://gestion-medica.test/admin y comprobar inicio y cierre de sesión. El usuario solo tiene acceso en local y testing.
+5. Ejecutar `php artisan test` y `php vendor/bin/pint --test`. La suite usa transacciones en MySQL. No requiere borrar tablas.
 
-## Contributing
+## Codex y Boost
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Ejecutar `php artisan boost:install` seleccionando Codex, MCP, guías y habilidades. Comprobar que .codex/config.toml usa el PHP de Laragon correcto con argumentos artisan y boost:mcp. Para comprobar el registro local en una terminal dedicada, usar `$env:CODEX_HOME="$PWD\.codex"` y `codex mcp get laravel-boost`. Este perfil es independiente del perfil habitual. Tras cambiar dependencias ejecutar `php artisan boost:update` y verificar la guía propia en AGENTS.md. Solo usar datos ficticios.
 
-## Code of Conduct
+## Entregas
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Usar Conventional Commits con alcance y ramas por fase. Revisar el diff, ejecutar pruebas y abrir un PR a main. Ningún flujo publica versiones ni despliega. Consultar [arquitectura y bitácora](docs/FASE_00.md).

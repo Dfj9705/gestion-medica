@@ -1,0 +1,50 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: gestion_medica_test
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 127.0.0.1:13306:3306
+        options: >-
+          --health-cmd="mysqladmin ping" --health-interval=5s
+          --health-timeout=5s --health-retries=20
+    env:
+      APP_ENV: testing
+      DB_USERNAME: root
+      DB_DATABASE: gestion_medica_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Conventional Commits
+        run: |
+          git log --no-merges --format=%s | while IFS= read -r subject; do
+            grep -Eq '^(feat|fix|perf|refactor|test|docs|chore|build|ci|style|revert)\([a-z0-9-]+\)!?: .+' <<< "$subject" || exit 1
+          done
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_mysql, zip, bcmath, gd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          cp .env.example .env
+          composer validate --no-check-publish
+          composer install --prefer-dist --no-interaction
+          php artisan key:generate
+          php artisan migrate --no-interaction
+          npm ci
+          npm run build
+          vendor/bin/pint --test
+          php artisan test
