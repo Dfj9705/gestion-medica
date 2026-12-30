@@ -35,6 +35,7 @@ class Directory extends MasterData
                 $today = today('America/Guatemala')->toDateString();
                 $rules += ['surname' => 'required|string|max:120', 'sex' => 'required|string|max:32', 'birth_date' => "nullable|date_format:Y-m-d|before_or_equal:$today", 'document_type' => 'nullable|required_with:document|in:DPI,Pasaporte,Partida,Otro', 'document' => 'nullable|required_with:document_type|string|max:100', 'justification' => 'nullable|string|max:255'];
                 if (empty($data['birth_date'])) {
+                    $data['birth_date'] = null;
                     $rules += ['age_value' => 'required|integer|min:0|max:99999', 'age_unit' => 'required|in:años,meses,días', 'declared_on' => "required|date_format:Y-m-d|before_or_equal:$today"];
                 } else {
                     $item->age_unit = $item->age_value = $item->declared_on = null;
