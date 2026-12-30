@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class LabCancellation extends Model
+{
+    use OrganizationRecord;
+
+    protected function casts(): array
+    {
+        return [];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(LabOrder::class, 'lab_order_id');
+    }
+}
