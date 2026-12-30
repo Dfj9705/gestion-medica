@@ -73,6 +73,11 @@ abstract class MasterResource extends PanelResource
         return [];
     }
 
+    protected static function creatable(): bool
+    {
+        return true;
+    }
+
     protected static function headers(): array
     {
         return [];
@@ -83,7 +88,7 @@ abstract class MasterResource extends PanelResource
         $write = static::context()->allows(static::PERMISSION);
 
         return $table->columns(static::columns())->filters(static::filters())->defaultSort('id', 'desc')->headerActions([
-            Action::make('add')->label('Crear '.mb_strtolower(static::getModelLabel()))->visible($write)->schema(fn () => static::fields())->action(fn (array $data) => static::applyChange(fn () => static::saveItem($data, null))), ...static::headers(),
+            Action::make('add')->label('Crear '.mb_strtolower(static::getModelLabel()))->visible($write && static::creatable())->schema(fn () => static::fields())->action(fn (array $data) => static::applyChange(fn () => static::saveItem($data, null))), ...static::headers(),
         ])->recordActions([
             Action::make('modify')->label('Editar')->visible(fn (Model $record) => $write && static::editable($record))->fillForm(fn (Model $record) => static::preset($record))->schema(fn () => static::fields())->action(fn (Model $record, array $data) => static::applyChange(fn () => static::saveItem($data, $record))),
             ...static::actions()]);

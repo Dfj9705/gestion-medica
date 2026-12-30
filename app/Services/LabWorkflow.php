@@ -37,6 +37,9 @@ class LabWorkflow extends MasterData
                     break;
                 case 'Recibida':$this->check($s->status === 'Recolectada', 'Revise la recepción del traslado.');
                     break;
+                case 'Procesada':
+                    $this->check($s->status === 'Recibida' && $tasks->every(fn ($t) => in_array($t->status, ['En proceso', 'Resultado registrado', 'Autorizado'])), 'Hay exámenes sin iniciar.');
+                    break;
                 case 'En traslado':
                     $this->check(in_array($s->status, ['Recolectada', 'Recibida']) && $tasks->every(fn ($t) => $t->status === 'Pendiente'), 'No se puede trasladar.');
                     $to = Branch::operational()->whereKeyNot($site->id)->whereHas('brand', fn ($q) => $q->whereOrganizationId($org->id))->findOrFail((int) ($data['destination_id'] ?? 0));

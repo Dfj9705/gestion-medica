@@ -42,7 +42,7 @@ class Catalog extends MasterData
                 $rules['prefix'] = ['required', 'alpha_num:ascii', 'max:12', Rule::unique('exam_categories')->where('organization_id', $org->id)->ignore($item)];
             }
             if ($class === Exam::class) {
-                $rules += ['code' => 'nullable|string|max:40', 'exam_category_id' => 'required|integer', 'notes' => 'nullable|string|max:255'];
+                $rules += ['code' => 'nullable|string|max:40', 'exam_category_id' => 'required|integer', 'sample_group' => 'nullable|string|max:80', 'notes' => 'nullable|string|max:255'];
             }
             if ($class === ExamProfile::class) {
                 $rules += ['code' => 'required|string|max:40', 'components' => 'required|array|min:1', 'components.*' => 'integer|distinct', 'price' => 'nullable|'.self::MONEY];
