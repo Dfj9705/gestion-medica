@@ -1,6 +1,6 @@
 # Gestión Médica
 
-Base de desarrollo en español. La [Fase 1](docs/FASE_01.md) incluye administración multisucursal, control de acceso, documentos privados y auditoría. El plan completo se conserva fuera del repositorio público.
+Base de desarrollo en español. La [Fase 1](docs/FASE_01.md) incluye administración multisucursal, control de acceso, documentos privados y auditoría. La [Fase 2](docs/FASE_02.md) incorpora el directorio, el catálogo clínico y las tarifas por sede. El plan completo se conserva fuera del repositorio público.
 
 ## Instalación en Laragon
 

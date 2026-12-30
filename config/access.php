@@ -3,7 +3,15 @@
 return [
     'modules' => ['administration' => 'Administración', 'laboratory' => 'Laboratorio', 'hospital' => 'Sanatorio', 'pharmacy' => 'Farmacia'],
     'roles' => ['branch-admin' => 'Administrador de sucursal', 'reception' => 'Recepcionista', 'technician' => 'Técnico de laboratorio', 'reviewer' => 'Profesional revisor', 'cashier' => 'Cajero', 'inventory' => 'Encargado de inventario', 'doctor' => 'Médico', 'nursing' => 'Enfermería', 'pharmacist' => 'Farmacéutico'],
-    'permissions' => [
+    'permissions' => ['patients.manage' => 'Registrar y consultar pacientes',
+        'patients.merge' => 'Solicitar fusión de expedientes',
+        'patients.approve' => 'Aprobar fusiones de expedientes',
+        'directory.manage' => 'Gestionar médicos y clínicas',
+        'catalog.manage' => 'Gestionar catálogo central',
+        'catalog.approve' => 'Aprobar definiciones clínicas',
+        'rates.manage' => 'Gestionar tarifas de sede',
+        'rates.override' => 'Cambiar tarifa con motivo',
+        'rates.quote' => 'Consultar precios aplicables',
         'branch.edit' => 'Editar datos de la sede',
         'staff.manage' => 'Gestionar personal local',
         'documents.read' => 'Consultar documentos',
