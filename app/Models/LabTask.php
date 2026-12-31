@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LabTask extends Model
 {
@@ -12,6 +13,11 @@ class LabTask extends Model
     protected function casts(): array
     {
         return ['history' => 'array'];
+    }
+
+    public function currentResult(): HasOne
+    {
+        return $this->hasOne(ClinicalResult::class)->latestOfMany();
     }
 
     public function order(): BelongsTo

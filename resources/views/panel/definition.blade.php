@@ -9,6 +9,7 @@
             <p>{{ implode(', ', $p['options'] ?? []) }} {{ $p['comment'] ?? '' }}</p>
             @foreach ($p['ranges'] ?? [] as $range)
                 <p>{{ $range['sex'] ?? 'General' }} · {{ $range['min_age'] ?? '—' }} a {{ $range['max_age'] ?? '—' }} {{ $range['age_unit'] }} · {{ $range['reference'] }}</p>
+            <p>Límites {{ $range['low'] ?? '—' }} / {{ $range['high'] ?? '—' }} · Críticos {{ $range['critical_low'] ?? '—' }} / {{ $range['critical_high'] ?? '—' }}</p>
             @endforeach
         </x-filament::section>
     @endforeach

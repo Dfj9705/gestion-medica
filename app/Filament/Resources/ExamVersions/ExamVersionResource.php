@@ -83,7 +83,7 @@ class ExamVersionResource extends MasterResource
                     Select::make('age_unit')->label('Unidad de edad')->options(['días' => 'Días', 'meses' => 'Meses', 'años' => 'Años'])->required(),
                     TextInput::make('min_age')->label('Edad mínima')->integer()->minValue(0),
                     TextInput::make('max_age')->label('Edad máxima')->integer()->minValue(0),
-                    TextInput::make('reference')->label('Intervalo o texto de referencia')->required(),
+                    TextInput::make('low')->numeric()->label('Límite inferior'), TextInput::make('high')->numeric()->label('Límite superior'), TextInput::make('critical_low')->numeric()->label('Crítico inferior'), TextInput::make('critical_high')->numeric()->label('Crítico superior'), TextInput::make('reference')->label('Intervalo o texto de referencia')->required(),
                 ])->columns(2)->columnSpanFull(),
             ])->columns(2),
         ];
