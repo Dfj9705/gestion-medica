@@ -4,6 +4,7 @@ return [
     'modules' => ['administration' => 'Administración', 'laboratory' => 'Laboratorio', 'hospital' => 'Sanatorio', 'pharmacy' => 'Farmacia'],
     'roles' => ['branch-admin' => 'Administrador de sucursal', 'reception' => 'Recepcionista', 'technician' => 'Técnico de laboratorio', 'reviewer' => 'Profesional revisor', 'cashier' => 'Cajero', 'inventory' => 'Encargado de inventario', 'doctor' => 'Médico', 'nursing' => 'Enfermería', 'pharmacist' => 'Farmacéutico'],
     'permissions' => [
+        'results.capture' => 'Capturar resultados asignados', 'results.supervise' => 'Supervisar captura y desbloquear', 'results.authorize' => 'Autorizar y revisar resultados', 'results.void' => 'Anular resultados', 'reports.design' => 'Configurar identidad del informe', 'reports.deliver' => 'Entregar informes autorizados', 'reports.sign' => 'Configurar firma profesional',
         'orders.manage' => 'Gestionar órdenes',
         'orders.resume' => 'Retomar borradores ajenos',
         'orders.discount' => 'Aplicar descuentos',

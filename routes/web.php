@@ -4,6 +4,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\StaffController;
 use App\Http\Middleware\ActiveBranch;
+use App\Services\Reports;
+use App\Services\Results;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
@@ -21,3 +23,5 @@ Route::middleware([ActiveBranch::class])->group(function () {
         Route::post('/cuenta/{employee}', [StaffController::class, 'account'])->whereNumber('employee')->name('account');
     });
 });
+Route::get('/verificar/{token}', [Reports::class, 'verify'])->where('token', '[0-9a-f]{64}')->middleware('throttle:30,1')->name('report.verify');
+Route::get('/admin/original/{result}/{file}', [Results::class, 'preview'])->whereNumber(['result', 'file'])->middleware(ActiveBranch::class)->name('result.preview');

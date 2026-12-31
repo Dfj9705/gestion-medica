@@ -163,7 +163,15 @@ class LabWorkflow extends MasterData
         $o = $c->order;
         $this->check($o->payment === $c->original_payment, 'El pago cambió. Revise la solicitud.');
         $tasks = $o->tasks()->where('status', '!=', 'Anulado')->when($c->lab_task_id, fn ($q, $id) => $q->whereKey($id))->get();
+        app(Reports::class)->revoke($o, $c->reason);
         foreach ($tasks as $t) {
+            if ($r = $t->currentResult) {
+                if ($r->status === 'Autorizado') {
+                    $this->site('results.void');
+                }
+                app(Results::class)->event($r, 'Anulación del examen', ['reason' => $c->reason]);
+                $r->forceFill(['status' => 'Anulado', 'locked_by' => null])->save();
+            }
             $t->forceFill(['status' => 'Anulado', 'history' => [...$t->history, $this->event('Anulado', ['request' => $c->id])]])->save();
             foreach (LabSample::whereAdditionalTaskId($t->id)->whereNotIn('status', ['Anulada', 'Rechazada', 'Procesada'])->get() as $extra) {
                 $extra->forceFill(['status' => 'Anulada', 'history' => [...$extra->history, $this->event('Anulada')]])->save();
@@ -180,6 +188,7 @@ class LabWorkflow extends MasterData
             }
             $o->save();
         }
+        app(Reports::class)->issue($o);
         $c->forceFill(['approver_id' => auth()->id(), 'approved_at' => now()])->save();
     }
 }

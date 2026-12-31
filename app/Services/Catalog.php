@@ -90,10 +90,10 @@ class Catalog extends MasterData
                 'parameters.*.type' => 'required|in:number,text,choice,file',
                 'parameters.*.unit_id' => 'nullable|integer', 'parameters.*.options' => 'nullable|array', 'parameters.*.options.*' => 'string|max:120',
                 'parameters.*.optional' => 'boolean', 'parameters.*.group' => 'nullable|string|max:100', 'parameters.*.comment' => 'nullable|string|max:255',
-                'parameters.*.ranges' => 'nullable|array', 'parameters.*.ranges.*' => 'array:sex,min_age,max_age,age_unit,reference',
+                'parameters.*.ranges' => 'nullable|array', 'parameters.*.ranges.*' => 'array:sex,min_age,max_age,age_unit,reference,low,high,critical_low,critical_high',
                 'parameters.*.ranges.*.sex' => 'nullable|string|max:32', 'parameters.*.ranges.*.min_age' => 'nullable|integer|min:0',
                 'parameters.*.ranges.*.max_age' => 'nullable|integer|min:0', 'parameters.*.ranges.*.age_unit' => 'required|in:días,meses,años',
-                'parameters.*.ranges.*.reference' => 'required|string|max:255',
+                'parameters.*.ranges.*.low' => 'nullable|numeric', 'parameters.*.ranges.*.high' => 'nullable|numeric', 'parameters.*.ranges.*.critical_low' => 'nullable|numeric', 'parameters.*.ranges.*.critical_high' => 'nullable|numeric', 'parameters.*.ranges.*.reference' => 'required|string|max:255',
             ])->validate();
             $exam = Exam::forOrg($org->id)->findOrFail($v['exam_id']);
             $sample = SpecimenType::forOrg($org->id)->whereActive(true)->findOrFail($v['specimen_type_id']);
@@ -109,6 +109,9 @@ class Catalog extends MasterData
                     $params[$i]['unit'] = MeasureUnit::forOrg($org->id)->whereActive(true)->findOrFail($p['unit_id'])->name;
                 }
                 foreach ($p['ranges'] ?? [] as $range) {
+                    foreach ([['low', 'high'], ['critical_low', 'critical_high'], ['critical_low', 'low'], ['high', 'critical_high']] as [$min,$max]) {
+                        $this->check(! isset($range[$min],$range[$max]) || $range[$min] <= $range[$max], 'Revise los límites numéricos.');
+                    }
                     $this->check(! isset($range['min_age'],$range['max_age']) || $range['max_age'] >= $range['min_age'], 'Intervalo de edad invertido.');
                 }
             }
