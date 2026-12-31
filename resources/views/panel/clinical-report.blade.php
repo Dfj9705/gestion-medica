@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><meta charset="utf-8">
-<style>body{font:10pt "DejaVu Sans"} h2,h3{color:{{ $style['color'] ?? '#173659' }};page-break-after:avoid}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:4pt;border-bottom:1px solid #ddd;text-align:left;overflow-wrap:anywhere}p{overflow-wrap:anywhere} .signature{page-break-inside:avoid}</style>
+<style>@page{margin:36pt 36pt 46pt}body{font:10pt "DejaVu Sans"} h2,h3{color:{{ $style['color'] ?? '#173659' }};page-break-after:avoid}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:4pt;border-bottom:1px solid #ddd;text-align:left;overflow-wrap:anywhere}p{overflow-wrap:anywhere} .signature{page-break-inside:avoid;margin-bottom:18pt} .verify{page-break-inside:avoid; margin-top:16pt} .verify img{display:block;margin-bottom:6pt} td{vertical-align:top}</style>
 <body>
 @if(!empty($style['logo']))<img src="{{ $style['logo'] }}" height="50">@endif
 <h2>{{ $branch->brand->name }} · {{ $summary['branch'] }}</h2>
@@ -15,13 +15,16 @@
 @foreach($items as $result)
 <h3>{{ $result->definition['name'] }}</h3>
 <p>{{ $result->signer['branch'] }} · {{ $result->signer['name'] }}</p>
+@if($result->definition['type'] !== 'file')
+<table><tr><th>Parámetro</th><th>Resultado y unidad</th><th>Referencia</th></tr></table>
+@endif
 @foreach($result->definition['parameters'] as $i=>$p)
 @php($row=$result->payload['values'][$i]??[])
 @if(isset($row['file']))<p>Informe original adjunto por separado.</p>
 @elseif(isset($row['value']))
 @if(!empty($p['group']))<strong>{{ $p['group'] }}</strong>@endif
 @if(mb_strlen($row['value'])>120)
-<p>{{ $p['name'] }} · {{ $row['value'] }}</p>
+<p>{{ $p['name'] }} · {{ $row['value'] }} {{ $p['unit'] ?? '' }} {{ $p['applied']['reference'] ?? '' }}</p>
 @else
 <table><tr><td>{{ $p['name'] }}</td><td>
 @if(!empty($row['flag']))<strong>{{ $row['value'] }} {{ $row['flag'] }}</strong>@else{{ $row['value'] }}@endif
@@ -38,5 +41,5 @@
 <div class="signature"><img height="48" src="{{ $r->signer['signature'] }}"> <img height="48" src="{{ $r->signer['seal'] }}"><br>
 {{ $r->signer['name'] }} · {{ $r->signer['title'] }} · Colegiado {{ $r->signer['registration'] }}</div>
 @endforeach
-<p><img width="110" src="data:image/png;base64,{{ $qr }}"> Verificar vigencia · {{ $code }}</p>
+<div class="verify"><img width="110" src="data:image/png;base64,{{ $qr }}"><div>Verificar vigencia · {{ $code }}</div></div>
 <p>{{ $style['footer'] ?? '' }}</p></body></html>

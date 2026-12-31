@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\NotifyReportRevocation;
 use App\Models\Branch;
 use App\Models\ClinicalReport;
 use App\Models\ClinicalResult;
@@ -47,6 +48,9 @@ class Reports extends MasterData
             $report->forceFill(['revoked_at' => now(), 'reason' => $reason])->save();
             foreach (ReportDelivery::whereClinicalReportId($report->id)->get() as $delivery) {
                 $delivery->forceFill(['notice_required_at' => now()])->save();
+                if ($delivery->channel === 'email' && filled($delivery->recipient['email'] ?? null)) {
+                    NotifyReportRevocation::dispatch($delivery->id)->afterCommit();
+                }
             }
         }
     }
@@ -76,6 +80,7 @@ class Reports extends MasterData
         $pdf->setPaper('letter');
         $pdf->loadHtml(view('panel.clinical-report', compact('summary', 'style', 'branch', 'results', 'order', 'code', 'qr', 'revision', 'physician'))->render(), 'UTF-8');
         $pdf->render();
+        $pdf->getCanvas()->page_text(36, 762, $code.'   |   Página {PAGE_NUM} de {PAGE_COUNT}', $pdf->getFontMetrics()->getFont('DejaVu Sans', 'normal'), 8);
         ClinicalReport::forceCreate(compact('token', 'number', 'revision', 'summary') + ['organization_id' => $order->organization_id, 'branch_id' => $branch->id, 'lab_order_id' => $order->id, 'result_ids' => $results->pluck('id')->all(), 'pdf' => base64_encode($pdf->output())]);
         $order->forceFill(['status' => 'Completada'])->save();
     }

@@ -11,6 +11,7 @@ use App\Models\ReportProfile;
 use App\Models\ResultEvent;
 use App\Models\ResultFile;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class Results extends MasterData
@@ -111,12 +112,19 @@ class Results extends MasterData
             $j = $keys[0] ?? null;
             if (count($keys) === 1 && $old[$j]['type'] === $p['type'] && ($old[$j]['unit_id'] ?? null) === ($p['unit_id'] ?? null) && ($old[$j]['unit'] ?? null) === ($p['unit'] ?? null) && ($old[$j]['options'] ?? []) === ($p['options'] ?? []) && ($old[$j]['group'] ?? null) === ($p['group'] ?? null)) {
                 $values[$i] = $data['values'][$j] ?? [];
+                if (isset($values[$i]['value'])) {
+                    [$values[$i]['flag']] = $this->flags($p, $values[$i]['value']);
+                }
+                if (in_array($j, $data['changed'] ?? [])) {
+                    $changed[] = $i;
+                }
             } else {
                 $changed[] = $i;
             }
         }
         $this->event($r, 'Versión anterior');
         $data['values'] = $values;
+        $data['removed'] = array_values(array_diff(array_column($old, 'name'), array_column($definition['parameters'], 'name')));
         $data['changed'] = $changed;
         $data['critical_ack'] = false;
         $r->forceFill(['definition' => $definition, 'exam_version_id' => $v->id, 'payload' => $data, 'sequence' => $r->sequence + 1])->save();
@@ -204,6 +212,7 @@ class Results extends MasterData
             }
             $data['values'][$i] = $a;
         }
+        $data['removed'] = $r->payload['removed'] ?? [];
         $data['changed'] = $r->payload['changed'] ?? [];
         if ($critical && $submit) {
             $this->check(! empty($data['critical_ack']), 'Confirme la advertencia de valor crítico.');
@@ -225,7 +234,7 @@ class Results extends MasterData
             } else {
                 $this->checkEditor($r->task, $site);
                 $this->check($r->status === 'Borrador' && $r->locked_by === auth()->id() && $r->busy(), 'Bloqueo vencido. Vuelva a abrir el resultado.');
-                $this->check($r->exam_version_id === $this->version($r->task)->id, 'El catálogo cambió. Reabra para actualizar el borrador.');
+                $this->check(! $submit || $r->exam_version_id === $this->version($r->task)->id, 'El catálogo cambió. Reabra para actualizar el borrador.');
             }
             $data = $this->clean($r, $input, $submit || $reviewer);
             $r->payload = $data;
@@ -273,7 +282,8 @@ class Results extends MasterData
     public function authorize(array $ids): void
     {
         $this->transaction('results.authorize', function ($site) use ($ids) {
-            $profile = ReportProfile::whereBranchId($site->id)->whereKind('professional')->whereUserId(auth()->id())->firstOrFail();
+            $profile = ReportProfile::whereBranchId($site->id)->whereKind('professional')->whereUserId(auth()->id())->first();
+            $this->check($profile !== null, 'Configure primero su perfil profesional, firma y sello.');
             $rows = ClinicalResult::whereBranchId($site->id)->whereKey($ids)->get();
             $this->check(count($ids) > 0 && $rows->count() === count($ids) && $rows->pluck('task.lab_order_id')->unique()->count() === 1, 'Seleccione resultados de una sola orden.');
             foreach ($rows as $r) {
@@ -285,5 +295,22 @@ class Results extends MasterData
             }
             app(Reports::class)->issue($rows->first()->task->order);
         });
+    }
+
+    public function changed(ClinicalResult $result): bool
+    {
+        return $result->exam_version_id !== $this->version($result->task)->id;
+    }
+
+    public function preview(int $result, int $file): Response
+    {
+        $site = Branch::findOrFail((int) session('branch'));
+        abort_unless(collect(['results.authorize', 'results.void'])->contains(fn ($perm) => app(BranchAccess::class)->allows(auth()->user(), $site, $perm, 'laboratory')), 403);
+        $r = ClinicalResult::whereBranchId($site->id)->findOrFail($result);
+        abort_unless(in_array($file, array_column($r->payload['values'] ?? [], 'file'), true), 404);
+        $original = ResultFile::whereBranchId($site->id)->findOrFail($file);
+        Audit::record('preview', $original);
+
+        return response(base64_decode($original->content), 200, ['Content-Type' => $original->mime, 'Content-Disposition' => 'inline', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "frame-ancestors 'self'"]);
     }
 }

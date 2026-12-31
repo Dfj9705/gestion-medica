@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Captures\Pages\Capture;
+use App\Filament\Resources\Reviews\Pages\ListReviews;
 use App\Models\Branch;
 use App\Models\BranchRate;
 use App\Models\ClinicalReport;
@@ -25,6 +27,7 @@ use Database\Seeders\AccessSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -200,5 +203,133 @@ class ResultsTest extends TestCase
         $this->assertSame('Uno', ResultEvent::whereClinicalResultId($r->id)->whereAction('Versión anterior')->sole()->details['payload']['values'][0]['value']);
         $this->expectException(ValidationException::class);
         $a->save($r->id, $updated->sequence, [], true);
+    }
+
+    public function test_panel_capture_and_autosave(): void
+    {
+        $t = $this->startTask();
+        foreach (['captura', 'revision-clinica', 'informes', 'mi-firma', 'membrete', 'entregas'] as $slug) {
+            $this->get('/admin/'.$slug)->assertOk();
+        }
+        $page = Livewire::test(Capture::class, ['task' => $t->id]);
+        $page->set('data.values.0.value', '4.25')->call('autosave')->assertHasNoErrors();
+        $this->assertSame('4.25', $t->refresh()->currentResult->payload['values'][0]['value']);
+        $page->call('save', true)->assertHasNoErrors();
+        $this->assertSame('Resultado registrado', $t->refresh()->status);
+    }
+
+    public function test_long_report(): void
+    {
+        $t = $this->startTask('number');
+        $a = app(Results::class);
+        $this->version['type'] = 'multiple';
+        $p = $this->version['parameters'][0];
+        $values = [];
+        for ($i = 0; $i < 55; $i++) {
+            $this->version['parameters'][$i] = ['name' => 'Métrica de prueba '.$i] + $p;
+            $values[] = ['value' => '6.00', 'public' => 'Observación ficticia número '.$i];
+        }
+        $v = $this->catalog->propose($this->version);
+        $this->loginPerson();
+        $this->catalog->approve($v->id);
+        $r = $a->open($t->id);
+        $r = $a->save($r->id, $r->sequence, ['values' => $values, 'public' => 'Ejemplo de texto largo con caracteres especiales.', 'internal' => 'Reservado'], true);
+        $this->loginPerson();
+        $this->sign();
+        $a->authorize([$r->id]);
+        $pdf = base64_decode(ClinicalReport::whereLabOrderId($t->lab_order_id)->sole()->pdf);
+        $this->assertGreaterThan(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
+
+    }
+
+    public function test_review_revision_and_authorization_permissions(): void
+    {
+        $t = $this->startTask();
+        $a = app(Results::class);
+        $r = $a->open($t->id);
+        $r = $a->save($r->id, $r->sequence, ['values' => [['value' => '3.40']]], true);
+        $this->loginPerson();
+        $this->sign();
+        $r = $a->save($r->id, $r->sequence, ['values' => [['value' => '2.30']], 'reason' => 'Ajuste de prueba'], true, true);
+        $this->assertCount(2, $r->editors);
+        try {
+            $a->authorize([$r->id]);
+            $this->fail();
+        } catch (ValidationException) {
+            $this->assertSame('En revisión', $r->refresh()->status);
+        }
+        $this->loginPerson();
+        $this->sign();
+        Membership::whereUserId(auth()->id())->sole()->revokePermissionTo('results.authorize');
+        try {
+            $a->authorize([$r->id]);
+            $this->fail();
+        } catch (HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+        $this->loginPerson();
+        $this->sign();
+        Livewire::test(ListReviews::class)->callTableAction('approve', $r)->assertHasNoErrors();
+        $this->assertSame('Autorizado', $r->refresh()->status);
+    }
+
+    public function test_supervisor_unlock_and_return(): void
+    {
+        $t = $this->startTask();
+        $a = app(Results::class);
+        $r = $a->open($t->id);
+        $this->loginPerson();
+        $a->unlock($r->id, 'Prueba');
+        $this->assertFalse($r->refresh()->busy());
+        $r = $a->open($t->id);
+        $r = $a->save($r->id, $r->sequence, ['values' => [['value' => '4.25']]], true);
+        $this->loginPerson();
+        $a->decide($r->id, 'Devolver', 'Revisar captura');
+        $this->assertSame('Borrador', $r->refresh()->status);
+        $this->assertSame('En proceso', $t->refresh()->status);
+    }
+
+    public function test_wrong_branch_and_preview_access(): void
+    {
+        $t = $this->startTask('file');
+        $a = app(Results::class);
+        $r = $a->open($t->id);
+        $a->save($r->id, $r->sequence, ['values' => [['upload' => UploadedFile::fake()->image('qa.jpg')]]], true);
+        $file = ResultFile::whereClinicalResultId($r->id)->sole();
+        $url = route('result.preview', [$r->id, $file->id]);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get(route('result.preview', [$r->id, 999999]))->assertNotFound();
+        $this->site = Branch::factory()->create(['brand_id' => $this->site->brand_id]);
+        $this->loginPerson();
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_bulk_authorization_rolls_back_on_editor_conflict(): void
+    {
+        $t = $this->startTask();
+        $second = $t->refresh()->replicate();
+        $version = $this->catalog->propose($this->version);
+        $this->loginPerson();
+        $this->catalog->approve($version->id);
+        $second->exam_version_id = $version->id;
+        $second->save();
+        $a = app(Results::class);
+        $r = $a->open($t->id);
+        $a->save($r->id, $r->sequence, ['values' => [['value' => '1']]], true);
+        $this->loginPerson();
+        $this->sign();
+        $other = $a->open($second->id);
+        $a->save($other->id, $other->sequence, ['values' => [['value' => '4']]], true);
+        try {
+            $a->authorize([$r->id, $other->id]);
+            $this->fail();
+        } catch (ValidationException) {
+            $this->assertSame('En revisión', $r->refresh()->status);
+        }
+        $this->loginPerson();
+        $this->sign();
+        $a->authorize([$r->id, $other->id]);
+        $this->assertSame('Completada', $t->order->refresh()->status);
+        $this->assertSame(1, ClinicalReport::whereLabOrderId($t->lab_order_id)->count());
     }
 }
