@@ -8,6 +8,7 @@ use App\Models\BranchRate;
 use App\Models\Exam;
 use App\Models\ExamCategory;
 use App\Models\LabOrder;
+use App\Models\LabSample;
 use App\Models\LabTransfer;
 use App\Models\Membership;
 use App\Models\Patient;
@@ -205,5 +206,75 @@ class ReceptionTest extends TestCase
         $o = app(Reception::class)->draft($this->input());
         Livewire::test(ListLabOrders::class)->callTableAction('preview', $o)->assertHasNoErrors();
         $this->assertSame('Registrada', $o->refresh()->status);
+    }
+
+    private function groupedInput(): array
+    {
+        $input = $this->input();
+        $this->exam->forceFill(['sample_group' => 'Grupo de prueba'])->save();
+        $item = $this->catalog->save(Exam::class, ['name' => 'Segundo examen ficticio', 'exam_category_id' => $this->exam->exam_category_id, 'active' => false, 'sample_group' => 'Grupo de prueba']);
+        $v = $this->catalog->propose(['exam_id' => $item->id, 'price' => '20.00'] + $this->version);
+        $this->loginPerson();
+        $this->catalog->approve($v->id);
+        $this->catalog->save(Exam::class, ['active' => true] + $item->toArray(), $item->id);
+        app(Pricing::class)->save(BranchRate::class, ['exam_id' => $item->id, 'starts_on' => '2025-01-01', 'enabled' => true]);
+        $input['exams'][] = $item->id;
+        $input['discounts'][] = ['exam_id' => $this->exam->id, 'value' => '2.35', 'kind' => 'fixed', 'reason' => 'Ficticio'];
+
+        return $input;
+    }
+
+    public function test_shared_sample_and_individual_cancellation(): void
+    {
+        $r = app(Reception::class);
+        $w = app(LabWorkflow::class);
+        $o = $r->confirm($r->draft($this->groupedInput())->id, 1);
+        $this->assertSame('28.00', $o->quote['total']);
+        $this->assertCount(2, $o->tasks);
+        $this->assertCount(1, $o->tasks->pluck('lab_sample_id')->unique());
+        $first = $o->tasks->first();
+        $last = $o->tasks->last();
+        $w->cancel($o->id, ['lab_task_id' => $first->id, 'reason' => 'Solicitud de prueba']);
+        $this->assertSame('Anulado', $first->refresh()->status);
+        $this->assertSame('Pendiente', $last->refresh()->status);
+        $this->assertSame('Pendiente', $last->sample->status);
+        $this->assertSame('Registrada', $o->refresh()->status);
+        $this->assertSame('28.00', $o->quote['total']);
+    }
+
+    public function test_split_sample_and_delivery_policy(): void
+    {
+        $r = app(Reception::class);
+        $w = app(LabWorkflow::class);
+        $o = $r->confirm($r->draft($this->groupedInput())->id, 1);
+        $first = $o->tasks->first();
+        $last = $o->tasks->last();
+        $w->sample($first->lab_sample_id, 'Separar', ['task_id' => $first->id]);
+        $this->assertNotSame($first->refresh()->lab_sample_id, $last->lab_sample_id);
+        $o->forceFill(['status' => 'Completada', 'payment' => 'Pagado'])->save();
+        $first->forceFill(['status' => 'Autorizado'])->save();
+        $this->assertFalse($o->deliverable());
+        $last->forceFill(['status' => 'Autorizado'])->save();
+        $this->assertTrue($o->deliverable());
+        foreach (['Pendiente', 'Parcial', 'Crédito', 'Revertido', 'Anulado'] as $status) {
+            $o->payment = $status;
+            $this->assertFalse($o->deliverable());
+        }
+    }
+
+    public function test_extra_sample_preserves_task_and_price(): void
+    {
+        $r = app(Reception::class);
+        $w = app(LabWorkflow::class);
+        $o = $r->confirm($r->draft($this->input())->id, 1);
+        $t = $o->tasks()->sole();
+        $w->sample($t->lab_sample_id, 'Agregar', ['task_id' => $t->id]);
+        $extra = LabSample::whereAdditionalTaskId($t->id)->sole();
+        $w->sample($extra->id, 'Recolectada');
+        $this->assertSame('Recolectada', $extra->refresh()->status);
+        $this->assertSame($t->id, $o->tasks()->sole()->id);
+        $this->assertSame('11.11', $o->refresh()->quote['total']);
+        $w->cancel($o->id, ['reason' => 'Prueba']);
+        $this->assertSame('Anulada', $extra->refresh()->status);
     }
 }

@@ -29,7 +29,7 @@ class LabWorkflow extends MasterData
         DB::transaction(function () use ($site, $id, $action, $data) {
             $org = $this->lock($site);
             $s = LabSample::whereBranchId($site->id)->lockForUpdate()->findOrFail($id);
-            $tasks = $s->tasks()->where('status', '!=', 'Anulado')->get();
+            $tasks = ($s->additional_task_id ? LabTask::whereKey($s->additional_task_id) : $s->tasks())->where('status', '!=', 'Anulado')->get();
             $this->check($tasks->isNotEmpty() && ! in_array($s->status, ['Anulada', 'Rechazada', 'Procesada']), 'Muestra cerrada.');
             $context = [];
             switch ($action) {
@@ -51,10 +51,24 @@ class LabWorkflow extends MasterData
                     $this->check(in_array($s->status, ['Recolectada', 'Recibida']) && $tasks->every(fn ($t) => in_array($t->status, ['Pendiente', 'En proceso'])), 'No puede rechazar esta muestra.');
                     $context = validator($data, ['reason' => 'required|string|max:255'])->validate();
                     $new = $this->newSample($s->order, $site, $s->type, $s->id);
+                    if ($s->additional_task_id) {
+                        $new->forceFill(['additional_task_id' => $s->additional_task_id])->save();
+                        $context['replacement'] = $new->id;
+                        break;
+                    }
                     foreach ($tasks as $task) {
                         $task->forceFill(['lab_sample_id' => $new->id, 'status' => 'Pendiente', 'history' => [...$task->history, $this->event('Nueva muestra', ['from' => $id, 'to' => $new->id])]])->save();
                     }
                     $context['replacement'] = $new->id;
+                    break;
+                case 'Agregar':
+                    $this->check(! $s->additional_task_id && in_array($s->status, ['Pendiente', 'Recolectada', 'Recibida']), 'Seleccione la muestra principal.');
+                    $task = $tasks->findOrFail((int) $data['task_id']);
+                    $this->check(in_array($task->status, ['Pendiente', 'En proceso']), 'Examen cerrado.');
+                    $new = $this->newSample($s->order, $site, $s->type, $id);
+                    $new->forceFill(['additional_task_id' => $task->id])->save();
+                    $context = ['new' => $new->id];
+                    $task->forceFill(['history' => [...$task->history, $this->event('Muestra adicional', ['sample' => $new->number])]])->save();
                     break;
                 case 'Separar':
                     $this->check($s->status === 'Pendiente' && $tasks->count() > 1, 'Se requieren varios exámenes pendientes.');
@@ -65,7 +79,7 @@ class LabWorkflow extends MasterData
                     break;
                 default:abort(422);
             }
-            $s->forceFill(['status' => $action === 'Separar' ? $s->status : $action, 'history' => [...$s->history, $this->event($action, $context)]])->save();
+            $s->forceFill(['status' => in_array($action, ['Separar', 'Agregar']) ? $s->status : $action, 'history' => [...$s->history, $this->event($action, $context)]])->save();
         });
     }
 
@@ -151,6 +165,9 @@ class LabWorkflow extends MasterData
         $tasks = $o->tasks()->where('status', '!=', 'Anulado')->when($c->lab_task_id, fn ($q, $id) => $q->whereKey($id))->get();
         foreach ($tasks as $t) {
             $t->forceFill(['status' => 'Anulado', 'history' => [...$t->history, $this->event('Anulado', ['request' => $c->id])]])->save();
+            foreach (LabSample::whereAdditionalTaskId($t->id)->whereNotIn('status', ['Anulada', 'Rechazada', 'Procesada'])->get() as $extra) {
+                $extra->forceFill(['status' => 'Anulada', 'history' => [...$extra->history, $this->event('Anulada')]])->save();
+            }
             $s = $t->sample;
             if (! $s->tasks()->where('status', '!=', 'Anulado')->exists()) {
                 $s->forceFill(['status' => 'Anulada', 'history' => [...$s->history, $this->event('Anulada')]])->save();
