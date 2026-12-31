@@ -45,7 +45,7 @@ class ExamResource extends MasterResource
     {
         return [...parent::fields(), TextInput::make('code')->label('Código')->helperText('Se genera por categoría si se deja vacío al crear.'),
             Select::make('exam_category_id')->label('Categoría')->searchable()->required()->options(fn () => ExamCategory::forOrg(static::org())->pluck('name', 'id')),
-            TextInput::make('notes')->label('Observaciones')];
+            TextInput::make('sample_group')->label('Grupo compatible de muestra')->helperText('Solo se agrupan exámenes del mismo tipo de muestra y grupo. Vacío para separar.'), TextInput::make('notes')->label('Observaciones')];
     }
 
     protected static function columns(): array
